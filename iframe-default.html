@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'self'">
+<title>iframe, frame-src 'self'</title>
+<style>body{font:15px system-ui,sans-serif;margin:8px}iframe{width:100%;height:340px;border:1px solid #888}pre{font:12px monospace;background:#fde;padding:6px;white-space:pre-wrap}</style>
+</head>
+<body>
+<p>Host page. CSP: <code>frame-src 'self'</code> (no <code>blob:</code>). The controls are in the iframe; CSP violations for the iframe are reported here.</p>
+<iframe src="viz.html" title="viz"></iframe>
+<pre id="hostlog">host log:
+</pre>
+<script>
+document.addEventListener('securitypolicyviolation', function (e) {
+  document.getElementById('hostlog').textContent += 'CSP VIOLATION on host: ' + e.violatedDirective + ' blocked ' + e.blockedURI + '\n';
+});
+</script>
+</body>
+</html>
