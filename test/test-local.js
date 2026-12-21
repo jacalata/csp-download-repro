@@ -17,8 +17,8 @@ const server = http.createServer((req, res) => {
 });
 
 const PAGES = ['top-default', 'iframe-default', 'top-permissive', 'iframe-permissive'];
-const VARIANTS = ['oneclick', 'nodownload', 'dialog-self', 'dialog-blank', 'url-download'];
-const SECOND_CLICK = new Set(['dialog-self', 'dialog-blank', 'url-download']);
+const VARIANTS = ['oneclick', 'nodownload', 'dialog-self', 'dialog-blank', 'url-download', 'data-url', 'sw-download', 'share'];
+const SECOND_CLICK = new Set(['dialog-self', 'dialog-blank', 'url-download', 'data-url', 'sw-download']);
 const names = (process.argv[2] || 'webkit,chromium').split(',');
 
 async function runCase(browser, page_, variant, type) {

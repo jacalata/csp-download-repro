@@ -6,7 +6,10 @@
     ['nodownload', 'nodownload: hidden a on a blob, target=_self, no download attribute'],
     ['dialog-self', 'dialog-self: visible a[download] on a blob, target=_self'],
     ['dialog-blank', 'dialog-blank: visible a[download] on a blob, target=_blank'],
-    ['url-download', 'url-download: visible a[download] on a plain file URL (control, no blob)']
+    ['url-download', 'url-download: visible a[download] on a plain file URL (control, no blob)'],
+    ['data-url', 'data-url: visible a[download] on a data: URL (no blob)'],
+    ['sw-download', 'sw-download: hand the bytes to a service worker, tap a plain same-origin URL it serves'],
+    ['share', 'share: navigator.share with a File (share sheet; no blob URL, no frame)']
   ];
   var TYPES = ['csv', 'png'];
 
@@ -45,6 +48,23 @@
 
   function anchor(href) { var a = document.createElement('a'); a.href = href; return a; }
 
+  function ensureServiceWorker() {
+    return navigator.serviceWorker.register('sw.js')
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function () {
+        if (navigator.serviceWorker.controller) return;
+        return new Promise(function (resolve, reject) {
+          var timer = setTimeout(function () {
+            reject(new Error('this page is not controlled by the service worker yet; reload the page and run again'));
+          }, 3000);
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            clearTimeout(timer);
+            resolve();
+          }, { once: true });
+        });
+      });
+  }
+
   goBtn.addEventListener('click', function () {
     var variant = variantSel.value;
     var type = typeSel.value;
@@ -60,6 +80,54 @@
       u.style.fontSize = '18px';
       slot.appendChild(u);
       log('Tap the link.');
+      return;
+    }
+
+    if (variant === 'data-url') {
+      var dataB64 = type === 'png' ? PNG_B64 : btoa('a,b\n1,2\n');
+      var du = anchor('data:' + (type === 'png' ? 'image/png' : 'text/csv') + ';base64,' + dataB64);
+      du.id = 'dlg';
+      du.download = name;
+      du.textContent = 'Tap to download (' + variant + ')';
+      du.style.fontSize = '18px';
+      slot.appendChild(du);
+      log('Tap the link.');
+      return;
+    }
+
+    if (variant === 'share') {
+      var shareBlob = makeBlob(type);
+      var file = new File([shareBlob], name, { type: shareBlob.type });
+      if (!navigator.share) { log('navigator.share is not available here'); return; }
+      if (navigator.canShare && !navigator.canShare({ files: [file] })) { log('canShare({files}) is false'); return; }
+      navigator.share({ files: [file] }).then(
+        function () { log('share resolved'); },
+        function (e) { log('share rejected: ' + e.name + ': ' + e.message); });
+      log('share called');
+      return;
+    }
+
+    if (variant === 'sw-download') {
+      if (!('serviceWorker' in navigator)) { log('no service worker support here'); return; }
+      var swBlob = makeBlob(type);
+      var id = String(Date.now());
+      ensureServiceWorker().then(function () {
+        return swBlob.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (resolve) {
+          var channel = new MessageChannel();
+          channel.port1.onmessage = function () { resolve(); };
+          navigator.serviceWorker.controller.postMessage({ id: id, name: name, type: swBlob.type, buf: buf }, [channel.port2, buf]);
+        });
+      }).then(function () {
+        var s = anchor('download/' + id + '/' + name);
+        s.id = 'dlg';
+        s.download = name;
+        s.textContent = 'Tap to download (' + variant + ')';
+        s.style.fontSize = '18px';
+        slot.appendChild(s);
+        log('service worker has the bytes. Tap the link.');
+      }).catch(function (e) { log('service worker step failed: ' + e.message); });
       return;
     }
 
