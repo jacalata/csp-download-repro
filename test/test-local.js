@@ -17,15 +17,15 @@ const server = http.createServer((req, res) => {
 });
 
 const PAGES = ['top-default', 'iframe-default', 'top-permissive', 'iframe-permissive'];
-const VARIANTS = ['oneclick', 'nodownload', 'dialog-self', 'dialog-blank', 'url-download', 'data-url', 'sw-download', 'sw-download-auto', 'share'];
-const SECOND_CLICK = new Set(['dialog-self', 'dialog-blank', 'url-download', 'data-url', 'sw-download']);
+const VARIANTS = ['oneclick', 'dialog-self', 'dialog-blank', 'url-download'];
+const SECOND_CLICK = new Set(['dialog-self', 'dialog-blank', 'url-download']);
 const names = (process.argv[2] || 'webkit,chromium').split(',');
 if (process.argv[3]) {
   const only = process.argv[3].split(',');
   VARIANTS.splice(0, VARIANTS.length, ...VARIANTS.filter((v) => only.includes(v)));
 }
 
-async function runCase(browser, page_, variant, type) {
+async function runCase(browser, page_, variant) {
   const ctx = await browser.newContext({ acceptDownloads: true });
   const page = await ctx.newPage();
   const downloads = [];
@@ -41,10 +41,8 @@ async function runCase(browser, page_, variant, type) {
         await page.waitForTimeout(100);
       }
     }
-    await frame.selectOption('#variant', variant);
-    await frame.selectOption('#type', type);
-    await frame.click('#go');
-    if (SECOND_CLICK.has(variant)) await frame.click('#dlg', { timeout: 4000 });
+    await frame.click('#run-' + variant);
+    if (SECOND_CLICK.has(variant)) await frame.click('#dlg-' + variant, { timeout: 4000 });
     await page.waitForTimeout(2000);
     let logs = '';
     for (const f of page.frames()) {
@@ -66,10 +64,10 @@ async function runCase(browser, page_, variant, type) {
     const browser = await playwright[n].launch();
     console.log(`\n=== ${n} ${browser.version()} ===`);
     console.log('variant/type'.padEnd(26) + PAGES.map((p) => p.padEnd(20)).join(''));
-    for (const v of VARIANTS) for (const t of ['csv', 'png']) {
+    for (const v of VARIANTS) {
       const cells = [];
-      for (const p of PAGES) cells.push((await runCase(browser, p, v, t)).padEnd(20));
-      console.log(`${v}/${t}`.padEnd(26) + cells.join(''));
+      for (const p of PAGES) cells.push((await runCase(browser, p, v)).padEnd(20));
+      console.log(v.padEnd(26) + cells.join(''));
     }
     await browser.close();
   }
