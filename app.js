@@ -9,6 +9,7 @@
     ['url-download', 'url-download: visible a[download] on a plain file URL (control, no blob)'],
     ['data-url', 'data-url: visible a[download] on a data: URL (no blob)'],
     ['sw-download', 'sw-download: hand the bytes to a service worker, tap a plain same-origin URL it serves'],
+    ['sw-download-auto', 'sw-download-auto: same, but the link is clicked for you right after the worker has the bytes'],
     ['share', 'share: navigator.share with a File (share sheet; no blob URL, no frame)']
   ];
   var TYPES = ['csv', 'png'];
@@ -107,7 +108,7 @@
       return;
     }
 
-    if (variant === 'sw-download') {
+    if (variant === 'sw-download' || variant === 'sw-download-auto') {
       if (!('serviceWorker' in navigator)) { log('no service worker support here'); return; }
       var swBlob = makeBlob(type);
       var id = String(Date.now());
@@ -126,7 +127,12 @@
         s.textContent = 'Tap to download (' + variant + ')';
         s.style.fontSize = '18px';
         slot.appendChild(s);
-        log('service worker has the bytes. Tap the link.');
+        if (variant === 'sw-download-auto') {
+          log('service worker has the bytes. Clicking the link now.');
+          s.click();
+        } else {
+          log('service worker has the bytes. Tap the link.');
+        }
       }).catch(function (e) { log('service worker step failed: ' + e.message); });
       return;
     }

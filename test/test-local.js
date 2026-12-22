@@ -17,9 +17,13 @@ const server = http.createServer((req, res) => {
 });
 
 const PAGES = ['top-default', 'iframe-default', 'top-permissive', 'iframe-permissive'];
-const VARIANTS = ['oneclick', 'nodownload', 'dialog-self', 'dialog-blank', 'url-download', 'data-url', 'sw-download', 'share'];
+const VARIANTS = ['oneclick', 'nodownload', 'dialog-self', 'dialog-blank', 'url-download', 'data-url', 'sw-download', 'sw-download-auto', 'share'];
 const SECOND_CLICK = new Set(['dialog-self', 'dialog-blank', 'url-download', 'data-url', 'sw-download']);
 const names = (process.argv[2] || 'webkit,chromium').split(',');
+if (process.argv[3]) {
+  const only = process.argv[3].split(',');
+  VARIANTS.splice(0, VARIANTS.length, ...VARIANTS.filter((v) => only.includes(v)));
+}
 
 async function runCase(browser, page_, variant, type) {
   const ctx = await browser.newContext({ acceptDownloads: true });
